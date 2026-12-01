@@ -85,3 +85,81 @@ export async function loadReportSummary(reportId: number): Promise<any> {
   if (!response.ok) throw new Error('报告汇总加载失败')
   return await response.json()
 }
+
+// --- 防火绕行台 API ---
+
+export async function loadFireDesk(): Promise<any> {
+  const response = await request('/api/fire-detour/desk')
+  if (!response.ok) throw new Error('防火绕行台加载失败')
+  return await response.json()
+}
+
+export async function loadCoveringRoutes(fireId: number): Promise<any> {
+  const response = await request(`/api/fire-detour/fires/${fireId}/routes`)
+  if (!response.ok) throw new Error('覆盖路线加载失败')
+  return await response.json()
+}
+
+export async function loadMemberPermits(memberId: number): Promise<any> {
+  const response = await request(`/api/fire-detour/members/${memberId}/permits`)
+  if (!response.ok) throw new Error('队员通行单加载失败')
+  return await response.json()
+}
+
+export async function issueDetourPermit(
+  fireId: number,
+  routeId: number,
+  memberId: number,
+): Promise<any> {
+  const response = await request('/api/fire-detour/permits/issue', {
+    method: 'POST',
+    body: JSON.stringify({ fire_id: fireId, route_id: routeId, member_id: memberId }),
+  })
+  return await response.json()
+}
+
+export async function reassignDetourPermit(
+  oldPermitId: number,
+  routeId: number,
+  memberId: number,
+): Promise<any> {
+  const response = await request('/api/fire-detour/permits/reassign', {
+    method: 'POST',
+    body: JSON.stringify({
+      old_permit_id: oldPermitId,
+      route_id: routeId,
+      member_id: memberId,
+    }),
+  })
+  return await response.json()
+}
+
+export async function confirmDetourPermit(
+  permitId: number,
+  memberId: number,
+  fireSituation = '未见明火',
+): Promise<any> {
+  const response = await request('/api/fire-detour/permits/confirm', {
+    method: 'POST',
+    body: JSON.stringify({
+      permit_id: permitId,
+      member_id: memberId,
+      fire_situation: fireSituation,
+    }),
+  })
+  return await response.json()
+}
+
+export async function signDetourReceipt(receiptId: number): Promise<any> {
+  const response = await request('/api/fire-detour/receipts/sign', {
+    method: 'POST',
+    body: JSON.stringify({ receipt_id: receiptId }),
+  })
+  return await response.json()
+}
+
+export async function loadDetourReceipts(includeRevoked = true): Promise<any> {
+  const response = await request(`/api/fire-detour/receipts?include_revoked=${includeRevoked}`)
+  if (!response.ok) throw new Error('确认回执台账加载失败')
+  return await response.json()
+}

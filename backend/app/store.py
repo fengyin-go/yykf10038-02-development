@@ -16,11 +16,25 @@ class Store:
             name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
         }
 
+    def reset(self) -> None:
+        """恢复到种子数据初始状态，供测试隔离使用。"""
+        self._tables = {
+            name: [dict(row) for row in rows] for name, rows in SEED_ROWS.items()
+        }
+
     def module_names(self) -> list[str]:
         return sorted(self._tables)
 
     def rows(self, module: str) -> list[dict[str, Any]]:
         return self._tables.setdefault(module, [])
+
+    def insert(self, module: str, row: dict[str, Any]) -> dict[str, Any]:
+        """向指定表追加一条记录，并自动分配自增 id。"""
+        rows = self.rows(module)
+        new_row = dict(row)
+        new_row["id"] = max((int(item.get("id", 0)) for item in rows), default=0) + 1
+        rows.append(new_row)
+        return new_row
 
     def find(self, module: str, entry_id: int) -> dict[str, Any] | None:
         for row in self.rows(module):
@@ -70,8 +84,12 @@ class Store:
         return result
 
     def overview(self) -> dict[str, object]:
+        # 仅统计在服务注册表登记的业务模块，绕行台等辅助领域表不计入模块卡片
+        from app.services import SERVICES
+
+        names = [name for name in self.module_names() if name in SERVICES]
         modules: list[dict[str, object]] = []
-        for name in self.module_names():
+        for name in names:
             rows = self.rows(name)
             modules.append({
                 "name": name,
